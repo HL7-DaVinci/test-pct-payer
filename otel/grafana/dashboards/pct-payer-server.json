@@ -56,7 +56,7 @@
       }
     ],
     "cursorSync": "Crosshair",
-    "description": "FHIR traffic for this HAPI FHIR server by resource type, interaction, and operation. Metrics come from the fhir.server.requests counter the server records; unhandled paths come from traces.",
+    "description": "FHIR traffic for this HAPI FHIR server by resource type, interaction, and operation, plus subscription delivery and dispatch outcomes by topic. Subscription summary panels correlate subscription and payload identifiers; the failure logs panel displays logged errors, not notification bodies. Metrics come from server and subscription counters; unhandled paths come from traces.",
     "editable": true,
     "elements": {
       "panel-1": {
@@ -263,6 +263,7 @@
                   "custom": {
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
+                    "axisColorMode": "text",
                     "axisColorMode": "text",
                     "axisLabel": "",
                     "axisPlacement": "auto",
@@ -1766,6 +1767,805 @@
             }
           }
         }
+      },
+      "panel-28": {
+        "kind": "Panel",
+        "spec": {
+          "id": 28,
+          "title": "Delivery attempts per minute (success vs failure)",
+          "description": "Delivery attempts per minute by topic and outcome, including retries. Green indicates success; red indicates failure.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${prometheus}"
+                      },
+                      "spec": {
+                        "expr": "label_replace(round(sum by (topic, outcome) (\nlast_over_time(pct_subscription_delivery_attempts_total{service_name=~\"$service\"}[1m])\n - (pct_subscription_delivery_attempts_total{service_name=~\"$service\"} offset 1m or last_over_time(pct_subscription_delivery_attempts_total{service_name=~\"$service\"}[1m]) * 0))), \"topic\", \"$1\", \"topic\", \".*/SubscriptionTopic/([^/]+)\") > 0",
+                        "legendFormat": "{{topic}} {{outcome}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-28"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "attempts in minute",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "bars",
+                    "fillOpacity": 70,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*success.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "shades",
+                          "fixedColor": "green"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byRegexp",
+                      "options": ".*failure.*"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "shades",
+                          "fixedColor": "red"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-29": {
+        "kind": "Panel",
+        "spec": {
+          "id": 29,
+          "title": "Failed delivery attempts by reason",
+          "description": "Failed delivery attempts per minute by exception type, including retries.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "A",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${prometheus}"
+                      },
+                      "spec": {
+                        "expr": "round(sum by (failure_reason) (\nlast_over_time(pct_subscription_delivery_attempts_total{service_name=~\"$service\", outcome=\"failure\"}[1m])\n - (pct_subscription_delivery_attempts_total{service_name=~\"$service\", outcome=\"failure\"} offset 1m or last_over_time(pct_subscription_delivery_attempts_total{service_name=~\"$service\", outcome=\"failure\"}[1m]) * 0))) > 0",
+                        "legendFormat": "{{failure_reason}}"
+                      }
+                    }
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "decimals": 0,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "failed attempts in minute",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "bars",
+                    "fillOpacity": 70,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "normal"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-30": {
+        "kind": "Panel",
+        "spec": {
+          "id": 30,
+          "title": "Delivered on first attempt",
+          "description": "Unique notifications with success and no failed attempt in the selected range, matched by subscription, payload and topic.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${loki}"
+                      },
+                      "spec": {
+                        "expr": "count(sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery succeeded\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range])) unless sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery failed\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range]))) or vector(0)",
+                        "queryType": "instant"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "loki-30"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-31": {
+        "kind": "Panel",
+        "spec": {
+          "id": 31,
+          "title": "Delivered after retry",
+          "description": "Unique notifications with both failed and successful attempts in the selected range, matched by subscription, payload and topic.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${loki}"
+                      },
+                      "spec": {
+                        "expr": "count(sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery failed\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range])) and sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery succeeded\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range]))) or vector(0)",
+                        "queryType": "instant"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "loki-31"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 1,
+                        "color": "orange"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-32": {
+        "kind": "Panel",
+        "spec": {
+          "id": 32,
+          "title": "No successful delivery in range",
+          "description": "Unique notifications with failed attempts and no success in the selected range. Later retries may still succeed.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${loki}"
+                      },
+                      "spec": {
+                        "expr": "count(sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery failed\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range])) unless sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery succeeded\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range]))) or vector(0)",
+                        "queryType": "instant"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "loki-32"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "none",
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-34": {
+        "kind": "Panel",
+        "spec": {
+          "id": 34,
+          "title": "Failed dispatches",
+          "description": "Estimated dispatch exceptions in the selected range, separate from delivery failures. Shows 0 when samples are absent or insufficient.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${prometheus}"
+                      },
+                      "spec": {
+                        "expr": "sum(increase(pct_subscription_dispatch_failures_total{service_name=~\"$service\"}[$__range])) or vector(0)",
+                        "legendFormat": "Failed dispatches",
+                        "instant": true,
+                        "range": false
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-34"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "stat",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "textMode": "value",
+                "wideLayout": true
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "short",
+                  "decimals": 0,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 1,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-33": {
+        "kind": "Panel",
+        "spec": {
+          "id": 33,
+          "title": "Subscription failure details",
+          "description": "Failed attempts by notification and exception type, with success status in the selected range. 'not in log line' means no reason was logged.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "loki",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${loki}"
+                      },
+                      "spec": {
+                        "expr": "(sum by (subscription, payload, topic, fail_reason, status) (count_over_time({service_name=~\"$service\"} |= \"delivery failed\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | regexp `(?:failure_)?reason=(?P<fail_reason>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}`, fail_reason=`{{ if .fail_reason }}{{ .fail_reason }}{{ else }}not in log line{{ end }}` | label_format status=\"Recovered\" [$__range])) and on (subscription, payload, topic) sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery succeeded\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range]))) or (sum by (subscription, payload, topic, fail_reason, status) (count_over_time({service_name=~\"$service\"} |= \"delivery failed\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | regexp `(?:failure_)?reason=(?P<fail_reason>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}`, fail_reason=`{{ if .fail_reason }}{{ .fail_reason }}{{ else }}not in log line{{ end }}` | label_format status=\"No success in range\" [$__range])) unless on (subscription, payload, topic) sum by (subscription, payload, topic) (count_over_time({service_name=~\"$service\"} |= \"delivery succeeded\" | regexp `subscription=(?P<subscription>[^\\s,]+)` | regexp `payload=(?P<payload>[^\\s,]+)` | regexp `topic=(?P<topic>[^\\s,]+)` | label_format topic=`{{ regexReplaceAll \".*/SubscriptionTopic/\" .topic \"\" }}` [$__range])))",
+                        "queryType": "instant"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "loki-33"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "labelsToFields",
+                  "spec": {
+                    "options": {
+                      "mode": "columns"
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "organize",
+                  "spec": {
+                    "options": {
+                      "excludeByName": {
+                        "Time": true
+                      },
+                      "renameByName": {
+                        "subscription": "Subscription",
+                        "payload": "Payload",
+                        "topic": "Topic",
+                        "status": "Status",
+                        "Value": "Failed attempts",
+                        "fail_reason": "Reason"
+                      },
+                      "indexByName": {
+                        "status": 0,
+                        "topic": 1,
+                        "subscription": 2,
+                        "payload": 4,
+                        "Value": 5,
+                        "fail_reason": 3
+                      }
+                    }
+                  }
+                }
+              ],
+              "queryOptions": {
+                "interval": "1m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "table",
+            "version": "13.3.0-39214152447",
+            "spec": {
+              "options": {
+                "cellHeight": "sm",
+                "showHeader": true,
+                "sortBy": [
+                  {
+                    "desc": true,
+                    "displayName": "Failed attempts"
+                  }
+                ],
+                "zebraStriping": false
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Status"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "Recovered": {
+                                "color": "orange",
+                                "index": 0
+                              },
+                              "No success in range": {
+                                "color": "red",
+                                "index": 1
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Reason"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 180
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -1961,6 +2761,111 @@
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-20"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "RowsLayoutRow",
+            "spec": {
+              "title": "Subscription notifications",
+              "collapse": false,
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 6,
+                        "height": 4,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-30"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 6,
+                        "y": 0,
+                        "width": 6,
+                        "height": 4,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-31"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 0,
+                        "width": 6,
+                        "height": 4,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-32"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 18,
+                        "y": 0,
+                        "width": 6,
+                        "height": 4,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-34"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 4,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-28"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 4,
+                        "width": 12,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-29"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 12,
+                        "width": 24,
+                        "height": 8,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-33"
                         }
                       }
                     }
