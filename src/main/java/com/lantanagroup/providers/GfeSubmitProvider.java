@@ -106,19 +106,17 @@ public class GfeSubmitProvider {
       // Validate if the input Bundle has the correct GFE packet profile and is of type 'document'. If not, return an error response.
       if (theBundleResource.getMeta() != null && theBundleResource.getMeta().hasProfile() && !theBundleResource.getMeta().hasProfile(PCT_GFE_PACKET_PROFILE)) {
         handleError(theRequest, theResponse, "Invalid profile. Input Bundle must be a GFE packet profile.", OperationOutcome.IssueType.INVALID);
-        logger.info("Invalid profile. Input Bundle must be a GFE packet profile.");
+        logger.warn("Invalid profile. Input Bundle must be a GFE packet profile.");
         return;
       }
       if (theBundleResource.getType() != Bundle.BundleType.DOCUMENT) {
         handleError(theRequest, theResponse, "Input Bundle must be of type 'document' for GFE packet.", OperationOutcome.IssueType.INVALID);
-        logger.info("Input Bundle must be of type 'document' for GFE packet.");
+        logger.warn("Input Bundle must be of type 'document' for GFE packet.");
         return;
       }
       handleSubmit(theBundleResource, theRequestDetails, theRequest, theResponse, estimateRequestInstant);
     } catch (Exception e) {
-      logger.info("Error in submission");
-      logger.info(e.getMessage());
-      e.printStackTrace();
+      logger.error("GFE submission failed", e);
     }
 
   }
@@ -139,7 +137,7 @@ public class GfeSubmitProvider {
       // Get existing task to see if the status is rejected or completed
       bundle = theBundleDao.read(new IdType(bundleId), theRequestDetails);
     } catch (Exception e) {
-      logger.info("Unable to retrieve Bundle with id: {}", bundleId);
+      logger.warn("Unable to retrieve Bundle for GFE status polling, reason={}", e.getClass().getSimpleName());
       theResponse.setStatus(404);
       return;
     }
@@ -183,7 +181,6 @@ public class GfeSubmitProvider {
         String familyName = "";
         for (HumanName humanName : ((Patient) res).getName()) {
           familyName = humanName.getFamily().toLowerCase();
-          logger.info("Found patient family name: {}", familyName);
 
           // Patient last name of "Coffee" or "Error" will return adjudication error response
           if (familyName.toLowerCase().equals("coffee") || familyName.toLowerCase().equals("error")) {
@@ -215,11 +212,6 @@ public class GfeSubmitProvider {
     responseBundle.addEntry(bundleEntry);
 
     try {
-      String contentType = theRequest.getHeader("Content-Type");
-      String accept = theRequest.getHeader("Accept");
-      logger.info("Content-Type: " + contentType);
-      logger.info("Accept: " + accept);
-
       String outputString = getOutputString(theRequest, theResponse, responseBundle);
 
       theResponse.setStatus(200);
@@ -252,12 +244,11 @@ public class GfeSubmitProvider {
     theResponse.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
     theResponse.setHeader("Access-Control-Allow-Headers",
             "X-Requested-With, Origin, Content-Type, Accept, Authorization");
-    logger.info("Set the headers");
 
     String outputString = "";
 
     try {
-      logger.info("Converting GFE Packet to AEOB Packet");
+      logger.debug("Converting GFE Packet to AEOB Packet");
       Bundle returnAEOBPacket = new Bundle();
       returnAEOBPacket.setType(BundleType.DOCUMENT);
 
@@ -271,12 +262,11 @@ public class GfeSubmitProvider {
       try {
         convertGFEPacketToAEOBPacket(theBundleResource, returnAEOBPacket, theRequestDetails);
       } catch (Exception e) {
-        logger.info("Error converting GFE Packet to AEOB Packet: " + e.getMessage());
+        logger.error("GFE Packet conversion failed", e);
         handleError(theRequest, theResponse, "Error converting GFE Packet to AEOB Packet: " + e.getMessage(), OperationOutcome.IssueType.EXCEPTION);
         return;
       }
 
-      logger.info("Saving AEOB Packet");
       // updateBundle(returnBundle);
       theBundleDao.create(returnAEOBPacket, theRequestDetails);
 
@@ -289,7 +279,7 @@ public class GfeSubmitProvider {
         theDocumentReferenceDao.create(docRef, theRequestDetails);
       }
 
-      logger.info("Returning 202 with Content-Location header");
+      logger.debug("Returning 202 with Content-Location header");
       theResponse.setStatus(202);
       theResponse.setHeader("Content-Location", outputString);
       theResponse.setContentType("text/plain");
@@ -311,13 +301,11 @@ public class GfeSubmitProvider {
   public ExplanationOfBenefit convertInstitutional(Claim claim, Bundle gfeBundle, ExplanationOfBenefit aeob) {
     aeob.getType().getCoding().get(0).setCode("institutional");
     aeob.getType().getCoding().get(0).setDisplay("Institutional");
-    logger.info("Processing Institutional Claim");
 
     for (BundleEntryComponent e : gfeBundle.getEntry()) {
       IBaseResource bundleEntry = (IBaseResource) e.getResource();
       if (bundleEntry.fhirType().equals("Patient")) {
         Patient patient = (Patient) bundleEntry;
-        logger.info("[" + (patient.getIdElement() != null ? patient.getIdElement().getValue() : "NULL") + "]");
         aeob.setPatient(new Reference(patient.getIdElement().getResourceType()+"/"+patient.getIdElement().getIdPart()));
       } else if (bundleEntry.fhirType().equals("Organization")) {
         Organization org = (Organization) bundleEntry;
@@ -349,32 +337,22 @@ public class GfeSubmitProvider {
   public ExplanationOfBenefit convertProfessional(Claim claim, Bundle gfeBundle, ExplanationOfBenefit aeob) {
     aeob.getType().getCoding().get(0).setCode("professional");
     aeob.getType().getCoding().get(0).setDisplay("Professional");
-    logger.info("Processing Professional Claim");
 
     for (BundleEntryComponent e : gfeBundle.getEntry()) {
       IBaseResource bundleEntry = (IBaseResource) e.getResource();
       if (bundleEntry.fhirType().equals("Patient")) {
         Patient patient = (Patient) bundleEntry;
-        logger.info("[" + (patient.getIdElement() != null ? patient.getIdElement().getValue() : "NULL") + "]");
         aeob.setPatient(new Reference(patient.getIdElement().getResourceType()+"/"+patient.getIdElement().getIdPart()));
       } else if (bundleEntry.fhirType().equals("Organization")) {
         Organization org = (Organization) bundleEntry;
-        logger.info("Found Organization");
-        logger.info(org.getType().get(0).getCoding().get(0).getCode());
-        logger.info(claim.getInsurer().getReference());
-        logger.info(claim.getProvider().getReference());
-        logger.info(org.getId());
-        logger.info("----------");
         if (org.getType().get(0).getCoding().get(0).getCode().equals("pay")
                 && (claim.getInsurer().getReference().contains(org.getId())
                 || org.getId().contains(claim.getInsurer().getReference()))) {
-          logger.info("Adding Insurer");
           aeob.setInsurer(new Reference(org.getIdElement().getResourceType() + "/" + org.getIdElement().getIdPart()));
         } else if (claim.getProvider().getReference().contains("Organization")
                 && (claim.getProvider().getReference().contains(org.getId())
                 || org.getId().contains(claim.getProvider().getReference()))) {
           // Provider
-          logger.info("Adding Provider with Organization");
 
           aeob.setProvider(new Reference(org.getIdElement().getResourceType() + "/" + org.getIdElement().getIdPart()));
         }
@@ -387,7 +365,6 @@ public class GfeSubmitProvider {
                 && (claim.getProvider().getReference().contains(pr.getId())
                 || pr.getId().contains(claim.getProvider().getReference()))) {
 
-          logger.info("Adding Provider by Practitioner");
 
           aeob.setProvider(new Reference(pr.getIdElement().getResourceType() + "/" + pr.getIdElement().getIdPart()));
         }
@@ -566,7 +543,6 @@ public class GfeSubmitProvider {
             }
           }
         } else if (resource instanceof Patient && !isSubjectSet) {
-          logger.info("DocRef Subject Patient/" + resource.getIdElement().getIdPart());
           String idRaw = resource.getIdElement().getValue();
           String uuid = idRaw.startsWith("urn:uuid:") ? idRaw.substring("urn:uuid:".length()) : null;
           String patientId = idRaw.startsWith("urn:")
@@ -618,7 +594,6 @@ public class GfeSubmitProvider {
       DocumentReference.DocumentReferenceContentComponent content = new DocumentReference.DocumentReferenceContentComponent();
       Attachment attachment = new Attachment();
       attachment.setContentType("application/fhir+json");
-      logger.info("Attachment Url " + theRequestDetails.getFhirServerBase() + "/Bundle/" + aeobPacket.getIdElement().getIdPart());
       attachment.setUrl(theRequestDetails.getFhirServerBase() + "/Bundle/" + aeobPacket.getIdElement().getIdPart());
       String jsonString = jparser.encodeResourceToString(aeobPacket);
       attachment.setData(jsonString.getBytes(StandardCharsets.UTF_8));
@@ -645,8 +620,7 @@ public class GfeSubmitProvider {
       }
 
     } catch (Exception e) {
-      logger.info("Error creating AEOB DocumentReference: " + e.getMessage());
-      e.printStackTrace();
+      logger.error("AEOB DocumentReference creation failed", e);
     }
     return docRef;
   }
@@ -756,7 +730,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
    */
   public Bundle convertGFEtoAEOB(Bundle gfeBundle, Claim claim, ExplanationOfBenefit aeob, Bundle aeobPacket,
                                  RequestDetails theRequestDetails) {
-    logger.info("Converting GFE to AEOB");
     try {
 
       Bundle.BundleEntryComponent providerEntry = addProviderReference(gfeBundle, claim, aeob);
@@ -788,7 +761,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
       aeob.setTotal(eobTotals);
       addBenefitBalance(aeob);
 
-      logger.info("Saving AEOB");
 
       theExplanationOfBenefitDao.create(aeob, theRequestDetails);
       addAeobToPacket(aeob, aeobPacket, theRequestDetails);
@@ -798,11 +770,10 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
         convertProfessional(claim, gfeBundle, aeob);
       }
 
-      logger.info("Updating AEOB");
       // TODO Check why saving earlier and updating now
       theExplanationOfBenefitDao.update(aeob, theRequestDetails);
     } catch (Exception e) {
-      logger.info("Error: " + e.getMessage());
+      logger.error("GFE to AEOB conversion failed", e);
     }
     return aeobPacket;
   }
@@ -810,11 +781,9 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   BundleEntryComponent getClaimProvider(Claim claim, Bundle gfeBundle) {
     BundleEntryComponent providerEntry = null;
     String ref = claim.getProvider().getReference();
-    // logger.info("Provider reference: " + ref);
     if (claim.getProvider().getReference() != null) {
       for (BundleEntryComponent entry : gfeBundle.getEntry()) {
         String fullUrl = entry.getFullUrl();
-        // logger.info("Entry: " + fullUrl);
         if (fullUrl.endsWith(ref)) {
           providerEntry = entry;
           break;
@@ -984,7 +953,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
    * Add AEOB Composition to AEOB Packet and return the Composition resource.
    */
   public Bundle addAEOBCompositiontoAEOBPacket(Bundle aeobPacket, RequestDetails theRequestDetails) {
-    logger.info("Creating AEOB Composition");
     try {
       Composition aeobComposition = new Composition();
       Meta aeobCompositionMeta = new Meta();
@@ -1062,9 +1030,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
          }
       }
 
-      logger.info("Saving AEOB Composition");
-      //print before save
-      logger.info("AEOB Composition JSON: " + jparser.encodeResourceToString(aeobComposition));
       theCompositionDao.create(aeobComposition, theRequestDetails);
 
       // Add the AEOB Composition to the AEOB Packet
@@ -1076,7 +1041,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
       // Ensure AEOB Composition is the first resource in the AEOB packet
       aeobPacket.getEntry().add(0, aeobCompositionEntry);
     } catch (Exception e) {
-      logger.info("Error creating AEOB Composition: " + e.getMessage());
       throw new RuntimeException("Error creating AEOB Composition "+e.getMessage(), e);
     }
     return aeobPacket;
@@ -1156,7 +1120,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
    * @return the complete aeob packet
    */
   public Bundle addAEOBSummarytoAEOBPacket(Bundle gfeBundle, Bundle aeobPacket, RequestDetails theRequestDetails) {
-    logger.info("Summarizing AEOB Packet");
     try {
       ExplanationOfBenefit aeob_summary = new ExplanationOfBenefit();
       Meta aeob_summary_meta = new Meta();
@@ -1285,7 +1248,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
       aeob_summary.addTotal(totals_map.get("memberliability"));
       aeob_summary.addTotal(totals_map.get("submitted"));
       aeob_summary.addTotal(totals_map.get("eligible"));
-      logger.info("Saving AEOB Summary");
       theExplanationOfBenefitDao.create(aeob_summary, theRequestDetails);
 
       // Add AEOB Summary to AEOB Packet
@@ -1294,9 +1256,8 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
       summary_aeobPacketEntry.setId(aeob_summary.getIdElement().getIdPart());
       summary_aeobPacketEntry.setResource(aeob_summary);
       aeobPacket.addEntry(summary_aeobPacketEntry);
-      logger.info(summary_aeobPacketEntry.getFullUrl());
     } catch (Exception e) {
-      logger.info("Error: " + e.getMessage());
+      logger.error("AEOB Summary creation failed", e);
     }
     return aeobPacket;
   }
@@ -1378,7 +1339,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   // #region GFE-Submit Operation Bundle Add Elements
 
   private void addGfeBundleToAeobPacket(Bundle gfeBundle, String originalFullUrl, Bundle aeobPacket, RequestDetails theRequestDetails) {
-    logger.info("Adding GFE Bundle to AEOB Packet");
 
     boolean isMissingBundle = gfeBundle.hasMeta()
             && gfeBundle.getMeta().hasProfile()
@@ -1388,7 +1348,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
             && gfeBundle.getMeta().hasProfile()
             && gfeBundle.getMeta().hasProfile(PCT_GFE_BUNDLE_PROFILE)) {
       // Always save (create) regular gfe bundle, not update
-      logger.info("Saving GFE Bundle");
       theBundleDao.create(gfeBundle, theRequestDetails);
     }
 
@@ -1427,7 +1386,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   }
 
   private void addAeobToPacket(ExplanationOfBenefit aeob, Bundle aeobPacket, RequestDetails theRequestDetails) {
-    logger.info("Adding AEOB to AEOB Packet");
     Bundle.BundleEntryComponent aeobEntry = new Bundle.BundleEntryComponent();
 
     aeobEntry.setFullUrl(theRequestDetails.getFhirServerBase() + "/ExplanationOfBenefit/" + aeob.getIdElement().getIdPart());
@@ -1437,7 +1395,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
 
   private List<ExplanationOfBenefit.TotalComponent> addTotals(Claim claim, ExplanationOfBenefit aeob,
                                                               double eligibleAmountPercent, double cost, Money eligibleAmount) {
-    logger.info("Processing totals");
     eligibleAmount.setValue(claim.getTotal().getValue().doubleValue() * eligibleAmountPercent);
 
     // Update the AEOB resource based on the claim. NOTE: additional work might need
@@ -1460,7 +1417,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   }
 
   private double addItems(Claim claim, ExplanationOfBenefit aeob, double eligibleAmountPercent) {
-    logger.info("Processing claim items");
     List<ExplanationOfBenefit.ItemComponent> eobItems = new ArrayList<>();
     double coType = rand.nextInt(3);
     // List<Claim.ItemComponent> gfeClaimItems = claim.getItem();
@@ -1490,7 +1446,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
     if (providerEntry != null) {
       IBaseResource providerResource = providerEntry.getResource();
       if (getClaimProvider(claim, gfeBundle) != null) {
-        logger.info("Saving provider "+providerResource.getIdElement().getIdPart());
         // Use versionless ID for update
         providerResource.setId(providerResource.getIdElement().toVersionless());
 
@@ -1508,7 +1463,7 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
         // Dao). Need to look into whether this is even necessary
         //updateResource(providerResource);
       } else {
-        logger.info("Unable to resolve Claim.provider reference in GFE Bundle");
+        logger.warn("Unable to resolve Claim.provider reference in GFE Bundle");
       }
     }
     aeob.addExtension(gfeReference);
@@ -1571,7 +1526,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   private Bundle.BundleEntryComponent addProviderReference(Bundle gfeBundle, Claim claim, ExplanationOfBenefit aeob) {
     Bundle.BundleEntryComponent providerEntry = getClaimProvider(claim, gfeBundle);
     if (providerEntry != null) {
-      logger.info("Adding provider");
       Reference provRef = claim.getProvider();
       aeob.setProvider(new Reference(provRef.getReference()));
     }
@@ -1727,7 +1681,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   public void adjudicationErrorResponse(HttpServletRequest theRequest, HttpServletResponse theResponse, Bundle bundle)
           throws IOException {
 
-    logger.info("Sending adjudication error response.");
 
     String adjudicationError = util.loadResource("templates/raw-adjudication-error.json");
     OperationOutcome oo = jparser.parseResource(OperationOutcome.class, adjudicationError);
@@ -1751,7 +1704,6 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   public void aeobCompleteResponse(HttpServletRequest theRequest, HttpServletResponse theResponse, Bundle bundle)
           throws IOException {
 
-    logger.info("Sending AEOB complete response.");
 
     String aeobComplete = util.loadResource("templates/raw-aeob-complete.json");
     OperationOutcome oo = jparser.parseResource(OperationOutcome.class, aeobComplete);
@@ -1821,4 +1773,3 @@ private <T extends Resource> void saveResourceList(List<Resource> resources, IFh
   // #endregion Response functions
 
 }
-
