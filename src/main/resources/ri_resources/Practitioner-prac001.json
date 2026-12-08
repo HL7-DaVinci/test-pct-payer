@@ -5,12 +5,12 @@
     "profile" : ["http://hl7.org/fhir/us/davinci-pct/StructureDefinition/davinci-pct-practitioner"]
   },
   "text" : {
-    "status" : "extensions",
-    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Practitioner prac001</b></p><a name=\"prac001\"> </a><a name=\"hcprac001\"> </a><a name=\"prac001-en-US\"> </a><div style=\"display: inline-block; background-color: #d9e0e7; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-davinci-pct-practitioner.html\">PCT Practitioner</a></p></div><p><b>PCTEndpoint</b>: <a href=\"Endpoint-endpoint001.html\">Endpoint: identifier = http://example.org/enpoint-identifier#epid-1; status = active; connectionType = HL7 FHIR (Endpoint Connection Type#hl7-fhir-rest); payloadType = CarePlan; address = http://fhir3.healthintersections.com.au/open/CarePlan</a></p><p><b>identifier</b>: <a href=\"http://terminology.hl7.org/5.0.0/NamingSystem-npi.html\" title=\"National Provider Identifier\">NPI</a>/1234567893</p><p><b>active</b>: true</p><p><b>name</b>: Patricia\tPrimary</p><p><b>telecom</b>: ph: 781-232-3231</p><p><b>address</b>: 32 Fruit Street, Boston MA 02114</p><p><b>gender</b>: Female</p></div>"
+    "status" : "generated",
+    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Practitioner prac001</b></p><a name=\"prac001\"> </a><a name=\"hcprac001\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-davinci-pct-practitioner.html\">PCT Practitioner</a></p></div><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">Patricia\tPrimary (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</p><hr/><table class=\"grid\"><tr><td style=\"background-color: #f3f5da\" title=\"Record is active\">Active:</td><td>true</td><td style=\"background-color: #f3f5da\" title=\"Administrative gender\">Gender:</td><td>Female</td></tr><tr><td style=\"background-color: #f3f5da\" title=\"Ways to contact the Practitioner\">Contact Detail</td><td colspan=\"3\"><ul><li>ph: 781-232-3231</li><li>32 Fruit Street, Boston MA 02114</li></ul></td></tr></table></div>"
   },
   "identifier" : [{
     "system" : "http://hl7.org/fhir/sid/us-npi",
-    "value" : "1234567893"
+    "value" : "9941339100"
   }],
   "active" : true,
   "name" : [{

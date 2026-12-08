@@ -6,7 +6,6 @@ import ca.uhn.fhir.rest.server.RestfulServer;
 import com.lantanagroup.notification.PctSubscriptionTopicProfileInterceptor;
 import com.lantanagroup.notification.SubscriptionNotificationInterceptor;
 import com.lantanagroup.providers.GfeSubmitProvider;
-import com.lantanagroup.providers.SystemValidateProvider;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +41,6 @@ public class PctPayerServerCustomizer {
     interceptorService.registerInterceptor(subscriptionNotificationInterceptor);
 
     restfulServer.registerProviders(
-        new GfeSubmitProvider(restfulServer.getFhirContext(), daoRegistry),
-        new SystemValidateProvider(daoRegistry));
+        new GfeSubmitProvider(restfulServer.getFhirContext(), daoRegistry));
   }
 }

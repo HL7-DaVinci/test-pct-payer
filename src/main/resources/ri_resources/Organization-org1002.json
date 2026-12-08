@@ -5,12 +5,12 @@
     "profile" : ["http://hl7.org/fhir/us/davinci-pct/StructureDefinition/davinci-pct-organization"]
   },
   "text" : {
-    "status" : "additional",
-    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><a name=\"org1002\"/><a name=\"hcorg1002\"/></p><div style=\"display: inline-block; background-color: #d9e0e7; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\">Resource Organization &quot;org1002&quot;</p><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-davinci-pct-organization.html\">PCT Organization</a></p></div><p><b>identifier</b>: National provider identifier/1234568095, Tax ID number/TAX-3211001</p><p><b>active</b>: true</p><p><b>type</b>: Healthcare Provider <span style=\"background: LightGoldenRodYellow; margin: 4px; border: 1px solid khaki\">(<a href=\"http://terminology.hl7.org/6.2.0/CodeSystem-organization-type.html\">Organization type</a>#prov)</span></p><p><b>name</b>: Boston Radiology Center</p><p><b>telecom</b>: ph: 781-232-3200(WORK)</p><p><b>address</b>: 32 Fruit Street Boston MA 02114 US</p></div>"
+    "status" : "generated",
+    "div" : "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Organization org1002</b></p><a name=\"org1002\"> </a><a name=\"hcorg1002\"> </a><div style=\"display: inline-block; background-color: #fbffeb; padding: 6px; margin: 4px; border: 1px solid #8da1b4; border-radius: 5px; line-height: 60%\"><p style=\"margin-bottom: 0px\"/><p style=\"margin-bottom: 0px\">Profile: <a href=\"StructureDefinition-davinci-pct-organization.html\">PCT Organization</a></p></div><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">Boston Radiology Center (Healthcare Provider) (http://hl7.org/fhir/sid/us-npi#United States National Provider Identifier#9941339100)</p><hr/><table class=\"grid\"><tr><td style=\"background-color: #f3f5da\" title=\"Record is active\">Active:</td><td colspan=\"3\">true</td></tr><tr><td style=\"background-color: #f3f5da\" title=\"The kind(s) of organization that this is\">Type:</td><td colspan=\"3\"><span title=\"Codes:{http://terminology.hl7.org/CodeSystem/organization-type prov}\">Healthcare Provider</span></td></tr><tr><td style=\"background-color: #f3f5da\" title=\"Other Id (see the one above)\">Other Id:</td><td colspan=\"3\">Tax ID number/TAX-3211001</td></tr><tr><td style=\"background-color: #f3f5da\" title=\"Ways to contact the organization\">Contact Detail</td><td colspan=\"3\"><ul><li>ph: 781-232-3200(Work)</li><li>32 Fruit Street Boston MA 02114 US </li></ul></td></tr></table></div>"
   },
   "identifier" : [{
     "system" : "http://hl7.org/fhir/sid/us-npi",
-    "value" : "1234568095"
+    "value" : "9941339100"
   },
   {
     "type" : {
@@ -37,13 +37,6 @@
     "use" : "work"
   }],
   "address" : [{
-    "extension" : [{
-      "url" : "http://hl7.org/fhir/us/davinci-pct/StructureDefinition/countrySubdivisionCode",
-      "valueCoding" : {
-        "system" : "urn:iso:std:iso:3166:-2",
-        "code" : "US-MA"
-      }
-    }],
     "line" : ["32 Fruit Street"],
     "city" : "Boston",
     "state" : "MA",
